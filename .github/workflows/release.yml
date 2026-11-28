@@ -102,6 +102,8 @@ jobs:
       - uses: android-actions/setup-android@v3
 
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          build-root-directory: android
 
       - run: npm ci
 

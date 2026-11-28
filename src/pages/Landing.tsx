@@ -137,7 +137,7 @@ export default function Landing() {
             <ul className="fact-list mt-5">
               <li>
                 <CheckIcon className="size-3.5 text-[color:var(--s-accent)]" />
-                Windows 10/11 e Linux
+                Windows, Linux e Android
               </li>
               <li>
                 <CheckIcon className="size-3.5 text-[color:var(--s-accent)]" />
@@ -278,6 +278,12 @@ export default function Landing() {
                     <td>Linux</td>
                     <td>
                       <code>AppImage</code> ou <code>.deb</code>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Android</td>
+                    <td>
+                      <code>APK</code> assinado
                     </td>
                   </tr>
                   <tr>
