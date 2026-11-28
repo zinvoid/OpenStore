@@ -1,0 +1,82 @@
+apply plugin: 'com.android.application'
+
+// A versão do APK acompanha o package.json (1.6.1 -> versionName 1.6.1, versionCode 10601).
+def pkgVersion = new groovy.json.JsonSlurper().parse(new File(rootProject.projectDir.parentFile, 'package.json')).version as String
+def pkgParts = pkgVersion.tokenize('.').collect { it.isInteger() ? it.toInteger() : 0 }
+while (pkgParts.size() < 3) { pkgParts << 0 }
+def pkgVersionCode = pkgParts[0] * 10000 + pkgParts[1] * 100 + pkgParts[2]
+
+// Assinatura: a keystore é entregue pelo CI (openssl decifra o arquivo versionado
+// com a senha do secret). Sem essas variáveis, o release sai sem assinatura própria.
+def keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+def keystorePass = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+def keystoreAlias = System.getenv("ANDROID_KEY_ALIAS") ?: "openstore"
+def keyPass = System.getenv("ANDROID_KEY_PASSWORD") ?: keystorePass
+def hasReleaseKey = keystorePath != null && !keystorePath.trim().isEmpty() && file(keystorePath).exists()
+
+android {
+    namespace = "com.openstore.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.openstore.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode pkgVersionCode
+        versionName pkgVersion
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        if (hasReleaseKey) {
+            release {
+                storeFile file(keystorePath)
+                storeType 'PKCS12'
+                storePassword keystorePass
+                keyAlias keystoreAlias
+                keyPassword keyPass
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (hasReleaseKey) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

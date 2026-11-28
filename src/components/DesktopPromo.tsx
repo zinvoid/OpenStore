@@ -11,6 +11,8 @@ export function DesktopPromo() {
   const os = useDetectedOS()
 
   if (isDesktop) return null
+  // No celular o convite para o instalador de desktop não faz sentido.
+  if (os === 'android' || os === 'ios') return null
 
   const download = siteDownload(release, os, github)
 

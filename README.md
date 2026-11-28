@@ -155,6 +155,36 @@ SUPABASE_ACCESS_TOKEN=... node scripts/publish-release.mjs 1.6.1 "Notas da vers�
 O último passo registra a versão em `openstore_releases`; a partir daí o site e o app passam a mostrar o
 aviso de atualização automaticamente. Cada push na `main` publica o site na Vercel.
 
+### Android (APK)
+
+A loja também roda como app Android: o Capacitor (`capacitor.config.ts`) empacota o mesmo build do Vite em
+`android/`. O job `android` do `release.yml` gera o APK assinado e o anexa à release.
+
+```bash
+npm run android:sync   # build do site + cap sync android
+npm run android:apk     # o mesmo, e depois ./gradlew assembleDebug (exige JDK local)
+```
+
+O APK de release é assinado com a keystore de `android/keystore/`. O arquivo `openstore.p12.enc` fica no
+repositório cifrado em AES-256; a senha está no secret `ANDROID_KEYSTORE_PASSWORD` do GitHub e o job a usa
+para decifrar antes de chamar o Gradle. **Sem essa mesma chave, a atualização por cima do APK falha.** Para
+trocar a senha:
+
+```bash
+openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt \
+  -in android/keystore/openstore.p12 -out android/keystore/openstore.p12.enc \
+  -pass pass:"$ANDROID_KEYSTORE_PASSWORD"
+```
+
+Os ícones e a splash saem de `assets/icon.png` e `assets/splash.png` (1024px e 2732px, a partir de
+`build/icon.png`):
+
+```bash
+npx @capacitor/assets generate --android \
+  --iconBackgroundColor '#f2f2f2' --iconBackgroundColorDark '#0b0b0c' \
+  --splashBackgroundColor '#f2f2f2' --splashBackgroundColorDark '#0b0b0c'
+```
+
 ### Ícones
 
 A marca vive em dois lugares: `build/icon.png` (fonte quadrada com transparência) e `build/icon.ico`
@@ -171,6 +201,7 @@ O site usa `public/icon.png` e a marca vetorial em `src/components/GhostLogo.tsx
 - [x] Windows — instalador NSIS e portátil
 - [x] Linux — AppImage e `.deb`
 - [x] Tema claro e escuro, atualização dentro do app, verificação por hash e ClamAV
+- [x] Android — APK assinado com empacotamento Capacitor
 - [ ] macOS (`.dmg`)
 - [ ] Pacote Flatpak e Arch (AUR)
 

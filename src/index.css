@@ -642,6 +642,13 @@ textarea::placeholder {
   margin-left: 14px;
 }
 
+/* No celular o menu do topo some: os mesmos links ficam no rodapé. */
+@media (max-width: 767px) {
+  .site-nav {
+    display: none;
+  }
+}
+
 .site-nav-link {
   padding: 6px 10px;
   border-radius: 7px;

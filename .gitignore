@@ -16,6 +16,10 @@ build/*.yml
 *.pem
 *.key
 
+# assinatura do APK: a keystore cifrada fica versionada, a senha vive no secret do CI
+android/keystore/*.p12
+android/keystore/password.txt
+
 # arquivos locais da ferramenta
 .freebuff/
 .rea-tmp/

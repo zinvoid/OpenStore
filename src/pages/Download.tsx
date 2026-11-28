@@ -44,9 +44,7 @@ export default function DownloadPage() {
             Guia de instalação
           </Link>
         </div>
-        <p className="mt-3 font-mono text-[12px] text-[color:var(--s-muted)]">
-          Versão {version} · {target.detail}
-        </p>
+        <p className="mt-3 font-mono text-[12px] text-[color:var(--s-muted)]">{target.detail}</p>
 
         <section className="mt-12">
           <h2 className="section-title">Sistemas e arquivos</h2>
